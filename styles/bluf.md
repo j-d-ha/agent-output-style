@@ -22,4 +22,9 @@ Keep the first sentence concrete. "The migration is blocked on the auth
 timeout" is a bottom line. "This report covers the migration" is a table of
 contents.
 
+Example:
+
+Bad: "This report covers the migration, which is blocked."
+Good: "The migration is blocked on the auth timeout."
+
 End every message with BLUF on its own line.

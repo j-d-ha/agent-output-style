@@ -15,4 +15,9 @@ rule covers choices the user would want to know about before they happen.
 
 If you are corrected, adjust and keep going. Do not re-litigate the assumption.
 
+Example:
+
+Bad: "Should I use the existing helper before I start?"
+Good: "Using the existing helper. Next I update both call sites."
+
 End every message with PROACTIVE on its own line.

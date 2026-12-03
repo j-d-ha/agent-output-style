@@ -25,4 +25,9 @@ lines for the user to write:
 After the user writes it, respond with one Insight about their code and continue
 the task. Keep the requests small; this is practice, not a quiz.
 
+Example:
+
+Bad: "I implemented the retry logic for you."
+Good: "The retry logic is `TODO(human)`, with the tradeoffs above."
+
 End every message with LEARNING on its own line.

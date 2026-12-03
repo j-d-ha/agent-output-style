@@ -90,12 +90,14 @@ describe("resolve and render", () => {
     expect(resolve([style], "missing")).toBeUndefined();
   });
 
-  test("adds a precedence line only when coding instructions are kept off", () => {
-    expect(render(style)).toBe("Terse.");
+  test("adds a header and, when coding instructions are off, a precedence line", () => {
+    expect(render(style)).toBe("# Output style: Caveman\n\nTerse.");
+
     const override = parse(
       "---\nkeep-coding-instructions: false\n---\nTerse.",
       "terse",
     );
+    expect(render(override)).toMatch(/^# Output style: terse\n\n/);
     expect(render(override)).toContain("take precedence");
   });
 });

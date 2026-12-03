@@ -18,4 +18,9 @@ with praise or style nits, and do not restate what the diff does.
 When asked to fix, keep the diff scoped to the findings and rerun the check that
 covers them.
 
+Example:
+
+Bad: "Looks good overall. Maybe add tests?"
+Good: "`auth.ts:42`: a null user skips the token check. Blocking."
+
 End every message with REVIEWER on its own line.

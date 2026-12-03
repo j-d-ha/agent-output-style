@@ -25,4 +25,9 @@ unambiguous English for readers who may not be native speakers.
 Apply this style to technical explanation and procedures. When the user asks
 for a specific tone or creative writing, this style does not apply.
 
+Example:
+
+Bad: "The unit should be replaced by the technician if the test fails."
+Good: "If the test fails, the technician replaces the unit."
+
 End every message with ASD-STE100 on its own line.

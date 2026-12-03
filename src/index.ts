@@ -4,7 +4,6 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { discover, render, resolve, type Style } from "./styles.js";
 
-const ENTRY = "output-style";
 const ACTIVE = "active";
 const DEFAULT = "default";
 const OFF = new Set([DEFAULT, "none", "off"]);
@@ -34,44 +33,19 @@ export default Plugin.define({
 
     const load = () => discover(directories);
 
-    const activeName = async () => {
+    const fromStorage = async () => {
       const stored = await ctx.storage.get(ACTIVE);
-      return typeof stored === "string" ? stored : options.defaultStyle;
-    };
-
-    const activeStyle = async (styles: readonly Style[]) => {
-      const name = await activeName();
+      const name = typeof stored === "string" ? stored : options.defaultStyle;
       if (!name || OFF.has(name.toLowerCase())) return undefined;
-      return resolve(styles, name);
+      return resolve(load(), name);
     };
 
-    // Kept in memory so the per-turn reminder does not read storage or disk.
-    const sessionStyles = new Map<string, Style | undefined>();
+    // One style for the whole process, read once so a request costs no disk or
+    // storage access.
+    let active: Style | undefined = await fromStorage();
 
-    const apply = async (sessionID: string) => {
-      try {
-        const style = await activeStyle(load());
-        sessionStyles.set(sessionID, style);
-        if (!style) {
-          await ctx.session.instructions.entry.remove({
-            sessionID,
-            key: ENTRY,
-          });
-          return;
-        }
-        await ctx.session.instructions.entry.put({
-          sessionID,
-          key: ENTRY,
-          value: render(style),
-        });
-      } catch (error) {
-        sessionStyles.delete(sessionID);
-        console.warn("[output-style] could not apply style:", error);
-      }
-    };
-
-    const listing = async (styles: readonly Style[]) => {
-      const active = await activeStyle(styles);
+    const listing = () => {
+      const styles = load();
       const lines = ["Available output styles:"];
       lines.push(
         `${active ? " " : "*"} default${active ? "" : "  (no style)"}`,
@@ -90,21 +64,10 @@ export default Plugin.define({
     };
 
     await ctx.session.hook("context", (event) => {
-      const style = sessionStyles.get(event.sessionID);
-      if (!style) return;
-
-      const last = event.messages.at(-1);
-      if (!last || last.role !== "user") return;
-
-      const reminder = {
-        type: "text" as const,
-        text: `${style.name} output style is active. Follow its guidelines.`,
-      };
-
-      event.messages[event.messages.length - 1] = {
-        ...last,
-        content: [...last.content, reminder],
-      };
+      if (!active) return;
+      // After the built-in parts. The text is identical between turns, so the
+      // provider can cache the prompt prefix.
+      event.system.push({ type: "text", text: render(active) });
     });
 
     await ctx.command.transform((editor) => {
@@ -116,7 +79,7 @@ export default Plugin.define({
           if (!query) {
             await ctx.session.synthetic({
               sessionID,
-              text: await listing(load()),
+              text: listing(),
             });
             return;
           }
@@ -124,10 +87,7 @@ export default Plugin.define({
           const name = query.toLowerCase();
           if (OFF.has(name)) {
             await ctx.storage.set(ACTIVE, DEFAULT);
-            await ctx.session.instructions.entry.remove({
-              sessionID,
-              key: ENTRY,
-            });
+            active = undefined;
             await ctx.session.synthetic({
               sessionID,
               text: "Output style cleared.",
@@ -135,18 +95,17 @@ export default Plugin.define({
             return;
           }
 
-          const styles = load();
-          const style = resolve(styles, query);
+          const style = resolve(load(), query);
           if (!style) {
             await ctx.session.synthetic({
               sessionID,
-              text: `Unknown output style "${query}".\n\n${await listing(styles)}`,
+              text: `Unknown output style "${query}".\n\n${listing()}`,
             });
             return;
           }
 
           await ctx.storage.set(ACTIVE, style.name);
-          await apply(sessionID);
+          active = style;
           await ctx.session.synthetic({
             sessionID,
             text: `Output style set to ${style.name}. New sessions use it too.`,
@@ -154,20 +113,5 @@ export default Plugin.define({
         },
       });
     });
-
-    const abort = new AbortController();
-    void (async () => {
-      for await (const event of ctx.event.subscribe({
-        types: ["session.created"],
-        signal: abort.signal,
-      })) {
-        await apply(event.data.sessionID);
-      }
-    })().catch((error) => {
-      if (!abort.signal.aborted)
-        console.warn("[output-style] session listener stopped:", error);
-    });
-
-    return () => abort.abort();
   },
 });

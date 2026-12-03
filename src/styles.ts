@@ -88,11 +88,13 @@ export function resolve(
   );
 }
 
-/** Text injected as the session's `output-style` instruction entry. */
+/** Text appended to the system prompt for the active style. */
 export function render(style: Style): string {
+  const header = `# Output style: ${style.name}`;
   const body = style.body.trim();
-  if (style.keepCodingInstructions) return body;
+  if (style.keepCodingInstructions) return [header, body].join("\n\n");
   return [
+    header,
     "These output style instructions take precedence over conflicting response-style guidance in other instructions.",
     body,
   ].join("\n\n");

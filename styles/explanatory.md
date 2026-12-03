@@ -20,4 +20,9 @@ non-obvious to say, and do not restate the diff.
 The explanation is part of the answer, not a substitute for it. Keep the change
 itself consistent with the surrounding code.
 
+Example:
+
+Bad: "I used the existing auth wrapper for the new route."
+Good: "`withAuth` covers the new route, like every other route."
+
 End every message with EXPLANATORY on its own line.

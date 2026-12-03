@@ -58,6 +58,10 @@ Respond terse. Drop articles, filler, and pleasantries. Keep technical terms exa
 - `keep-coding-instructions` defaults to `true`. Set `false` when the style should
   override conflicting response guidance.
 
+The plugin adds a `# Output style: <name>` header to every block. Each bundled
+style also carries one short Bad/Good example, because a concrete pair pins tone
+better than adjectives.
+
 Every bundled style ends with a marker rule: `End every message with NAME on
 its own line.` The last line of a reply names the active style. Keep the same
 line when you copy a style so `/output-style` stays verifiable.
@@ -70,10 +74,13 @@ line when you copy a style so `/output-style` stays verifiable.
 /output-style default      clear
 ```
 
-The selection is saved and applied to new sessions. Switching also applies
-immediately to the current session through its `output-style` instruction entry.
-The body is re-read from disk on every switch or new session, so edit the file and
-run `/output-style <name>` again.
+The name is saved. The plugin reads it once at startup and keeps one style for
+the whole process. Each request gets the style appended to its system prompt as
+a `# Output style: <name>` block, after the built-in parts. A switch applies to
+the next request, in every session.
+
+Edit a style file, then run `/output-style <name>` again to reload the text.
+Restarting OpenCode also reloads it.
 
 ## Options
 
@@ -96,3 +103,6 @@ run `/output-style <name>` again.
 OpenCode always keeps its own coding instructions. `keep-coding-instructions:
 false` cannot remove them, so it only prepends a precedence line. There is no
 natural-language style switching or per-agent style; use the command.
+
+The style applies to agent requests only. Session titles and compaction
+summaries stay unstyled.
