@@ -58,6 +58,10 @@ Respond terse. Drop articles, filler, and pleasantries. Keep technical terms exa
 - `keep-coding-instructions` defaults to `true`. Set `false` when the style should
   override conflicting response guidance.
 
+Every bundled style ends with a marker rule: `End every message with NAME on
+its own line.` The last line of a reply names the active style. Keep the same
+line when you copy a style so `/output-style` stays verifiable.
+
 ## Use
 
 ```text

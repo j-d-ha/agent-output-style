@@ -19,3 +19,5 @@ non-obvious to say, and do not restate the diff.
 
 The explanation is part of the answer, not a substitute for it. Keep the change
 itself consistent with the surrounding code.
+
+End every message with EXPLANATORY on its own line.

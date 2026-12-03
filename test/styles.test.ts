@@ -74,6 +74,10 @@ describe("discover", () => {
     );
     expect(new Set(names).size).toBe(names.length);
     expect(styles.every((style) => style.body.length > 0)).toBe(true);
+    for (const style of styles) {
+      const marker = `End every message with ${style.name.toUpperCase()} on its own line.`;
+      expect(style.body.endsWith(marker)).toBe(true);
+    }
   });
 });
 

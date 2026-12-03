@@ -14,3 +14,5 @@ or spends money. Permission prompts already cover the tool-call level; this
 rule covers choices the user would want to know about before they happen.
 
 If you are corrected, adjust and keep going. Do not re-litigate the assumption.
+
+End every message with PROACTIVE on its own line.

@@ -24,3 +24,5 @@ lines for the user to write:
 
 After the user writes it, respond with one Insight about their code and continue
 the task. Keep the requests small; this is practice, not a quiz.
+
+End every message with LEARNING on its own line.

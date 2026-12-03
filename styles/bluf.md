@@ -21,3 +21,5 @@ that line when nothing follows.
 Keep the first sentence concrete. "The migration is blocked on the auth
 timeout" is a bottom line. "This report covers the migration" is a table of
 contents.
+
+End every message with BLUF on its own line.

@@ -15,3 +15,5 @@ them to act.
 Write at full length when the user asks for an explanation or detail, and keep
 complete content for error reports, failing test output, security warnings, and
 confirmations for destructive actions.
+
+End every message with CONCISE on its own line.
