@@ -45,9 +45,13 @@ export default Plugin.define({
       return resolve(styles, name);
     };
 
+    // Kept in memory so the per-turn reminder does not read storage or disk.
+    const sessionStyles = new Map<string, Style | undefined>();
+
     const apply = async (sessionID: string) => {
       try {
         const style = await activeStyle(load());
+        sessionStyles.set(sessionID, style);
         if (!style) {
           await ctx.session.instructions.entry.remove({
             sessionID,
@@ -61,6 +65,7 @@ export default Plugin.define({
           value: render(style),
         });
       } catch (error) {
+        sessionStyles.delete(sessionID);
         console.warn("[output-style] could not apply style:", error);
       }
     };
@@ -83,6 +88,24 @@ export default Plugin.define({
       );
       return lines.join("\n");
     };
+
+    await ctx.session.hook("context", (event) => {
+      const style = sessionStyles.get(event.sessionID);
+      if (!style) return;
+
+      const last = event.messages.at(-1);
+      if (!last || last.role !== "user") return;
+
+      const reminder = {
+        type: "text" as const,
+        text: `${style.name} output style is active. Follow its guidelines.`,
+      };
+
+      event.messages[event.messages.length - 1] = {
+        ...last,
+        content: [...last.content, reminder],
+      };
+    });
 
     await ctx.command.transform((editor) => {
       editor.add({
