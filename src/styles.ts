@@ -1,0 +1,110 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+export interface Style {
+  /** Frontmatter `name`, else the file name without `.md`. */
+  readonly name: string;
+  /** File name without `.md`, so either spelling resolves. */
+  readonly file: string;
+  readonly description?: string;
+  /** Claude-compatible flag. `false` marks the style as overriding other response guidance. */
+  readonly keepCodingInstructions: boolean;
+  readonly body: string;
+  readonly path: string;
+}
+
+/** Parse a style file: optional `---` frontmatter plus a Markdown body. */
+export function parse(content: string, fallbackName: string, path = ""): Style {
+  const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(content);
+  const fields = new Map<string, string>();
+
+  if (frontmatter) {
+    for (const line of frontmatter[1].split(/\r?\n/)) {
+      const separator = line.indexOf(":");
+      if (separator === -1) continue;
+      const key = line.slice(0, separator).trim().toLowerCase();
+      if (!key) continue;
+      fields.set(key, unquote(line.slice(separator + 1).trim()));
+    }
+  }
+
+  return {
+    name: fields.get("name") || fallbackName,
+    file: fallbackName,
+    description: fields.get("description") || undefined,
+    keepCodingInstructions:
+      fields.get("keep-coding-instructions")?.toLowerCase() !== "false",
+    body: (frontmatter ? content.slice(frontmatter[0].length) : content).trim(),
+    path,
+  };
+}
+
+/** Load every `<dir>/*.md`, later directories winning on a duplicate `name`. */
+export function discover(directories: readonly string[]): Style[] {
+  const found = new Map<string, Style>();
+
+  for (const directory of directories) {
+    let files: string[];
+    try {
+      files = readdirSync(directory).sort();
+    } catch {
+      continue;
+    }
+
+    for (const file of files) {
+      if (!file.endsWith(".md") || file.startsWith(".")) continue;
+      try {
+        const path = join(directory, file);
+        const style = parse(
+          readFileSync(path, "utf8"),
+          file.slice(0, -3),
+          path,
+        );
+        found.set(style.name.toLowerCase(), style);
+      } catch (error) {
+        console.warn(
+          `[output-style] skipping ${join(directory, file)}:`,
+          error,
+        );
+      }
+    }
+  }
+
+  return [...found.values()].sort((left, right) =>
+    left.name.localeCompare(right.name),
+  );
+}
+
+/** Resolve by frontmatter name or file name, case-insensitively. */
+export function resolve(
+  styles: readonly Style[],
+  query: string,
+): Style | undefined {
+  const wanted = query.trim().toLowerCase();
+  return styles.find(
+    (style) =>
+      style.name.toLowerCase() === wanted ||
+      style.file.toLowerCase() === wanted,
+  );
+}
+
+/** Text injected as the session's `output-style` instruction entry. */
+export function render(style: Style): string {
+  const body = style.body.trim();
+  if (style.keepCodingInstructions) return body;
+  return [
+    "These output style instructions take precedence over conflicting response-style guidance in other instructions.",
+    body,
+  ].join("\n\n");
+}
+
+function unquote(value: string): string {
+  if (
+    value.length >= 2 &&
+    (value[0] === '"' || value[0] === "'") &&
+    value.at(-1) === value[0]
+  ) {
+    return value.slice(1, -1);
+  }
+  return value;
+}

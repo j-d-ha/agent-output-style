@@ -1,0 +1,26 @@
+{
+  "name": "opencode-output-style",
+  "version": "0.1.0",
+  "description": "Claude-style output styles for OpenCode: switch a session's response style with /output-style",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "src",
+    "styles"
+  ],
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "output-style"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@opencode/plugin": "latest"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "typescript": "^7.0.2"
+  }
+}
