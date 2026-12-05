@@ -28,14 +28,18 @@ export default Plugin.define({
         "output-styles",
       ),
       join(ctx.location.directory, ".opencode", "output-styles"),
-      ...(options.directories ?? []),
-    ];
+      ...(Array.isArray(options.directories) ? options.directories : []),
+    ].filter((directory) => typeof directory === "string");
+    const fallback =
+      typeof options.defaultStyle === "string"
+        ? options.defaultStyle
+        : undefined;
 
     const load = () => discover(directories);
 
     const fromStorage = async () => {
       const stored = await ctx.storage.get(ACTIVE);
-      const name = typeof stored === "string" ? stored : options.defaultStyle;
+      const name = typeof stored === "string" ? stored : fallback;
       if (!name || OFF.has(name.toLowerCase())) return undefined;
       return resolve(load(), name);
     };

@@ -5,7 +5,10 @@ import { join } from "node:path";
 import plugin from "../src/index.js";
 
 /** Smallest fake of the plugin context, enough to run setup and one request. */
-const harness = async (defaultStyle?: string) => {
+const harness = async (
+  defaultStyle?: string,
+  extra: Record<string, unknown> = {},
+) => {
   const directory = mkdtempSync(join(tmpdir(), "output-style-plugin-"));
   writeFileSync(
     join(directory, "terse.md"),
@@ -22,7 +25,11 @@ const harness = async (defaultStyle?: string) => {
   let execute: ((input: any) => Promise<void>) | undefined;
 
   const ctx = {
-    options: { defaultStyle, directories: [directory] },
+    options: {
+      defaultStyle,
+      directories: [directory],
+      ...extra,
+    },
     location: { directory },
     storage: {
       get: async (key: string) => storage.get(key),
@@ -102,5 +109,14 @@ describe("output-style plugin", () => {
 
     expect(synthetic.at(-1)).toContain('Unknown output style "missing"');
     expect(system()[0].text).toMatch(/^# Output style: Terse\n\n/);
+  });
+
+  test("ignores malformed options", async () => {
+    const { system } = await harness(undefined, {
+      defaultStyle: 42,
+      directories: "not-a-list",
+    });
+
+    expect(system()).toEqual([]);
   });
 });
