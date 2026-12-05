@@ -8,6 +8,7 @@ import plugin from "../src/index.js";
 const harness = async (
   defaultStyle?: string,
   extra: Record<string, unknown> = {},
+  initialStorage: Record<string, string> = {},
 ) => {
   const directory = mkdtempSync(join(tmpdir(), "output-style-plugin-"));
   writeFileSync(
@@ -19,7 +20,7 @@ const harness = async (
     "---\nname: Plain\n---\nFull prose.",
   );
 
-  const storage = new Map<string, string>();
+  const storage = new Map<string, string>(Object.entries(initialStorage));
   const synthetic: string[] = [];
   let hook: ((event: any) => void) | undefined;
   let execute: ((input: any) => Promise<void>) | undefined;
@@ -118,5 +119,11 @@ describe("output-style plugin", () => {
     });
 
     expect(system()).toEqual([]);
+  });
+
+  test("falls back to the default style when the saved style is gone", async () => {
+    const { system } = await harness("Terse", {}, { active: "Deleted" });
+
+    expect(system()[0].text).toMatch(/^# Output style: Terse\n\n/);
   });
 });

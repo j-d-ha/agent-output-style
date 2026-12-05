@@ -39,9 +39,22 @@ export default Plugin.define({
 
     const fromStorage = async () => {
       const stored = await ctx.storage.get(ACTIVE);
-      const name = typeof stored === "string" ? stored : fallback;
+      const storedName = typeof stored === "string" ? stored : undefined;
+      const name = storedName ?? fallback;
       if (!name || OFF.has(name.toLowerCase())) return undefined;
-      return resolve(load(), name);
+      const styles = load();
+      const style = resolve(styles, name);
+      // A saved style can disappear when its file is deleted or renamed. Fall
+      // back to the configured default instead of starting with no style.
+      if (
+        !style &&
+        storedName &&
+        fallback &&
+        !OFF.has(fallback.toLowerCase())
+      ) {
+        return resolve(styles, fallback);
+      }
+      return style;
     };
 
     // One style for the whole process, read once so a request costs no disk or
