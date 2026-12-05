@@ -43,6 +43,10 @@ marketplace file (`.agents/plugins/marketplace.json`):
         "url": "https://github.com/j-d-ha/agent-output-style.git",
         "ref": "main"
       },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
       "category": "Productivity"
     }
   ]

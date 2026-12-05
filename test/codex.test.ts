@@ -166,6 +166,22 @@ test("renders the same text as the OpenCode core", () => {
   );
 });
 
+test("the hook wiring is valid and points at the script", () => {
+  const hooks = JSON.parse(
+    readFileSync(join(root, "hooks", "hooks.json"), "utf8"),
+  );
+  const groups = hooks.hooks.SessionStart as Array<{
+    hooks: Array<{ type: string; command: string }>;
+  }>;
+  const handlers = groups.flatMap((group) => group.hooks);
+
+  expect(handlers.length).toBe(1);
+  expect(handlers[0].type).toBe("command");
+  expect(handlers[0].command).toContain("scripts/codex-context.js");
+  // No $VAR or %VAR%: the shell differs between macOS, Linux, and Windows.
+  expect(handlers[0].command).toContain("process.env.PLUGIN_ROOT");
+});
+
 test("the Codex manifest version matches package.json", () => {
   const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
   const manifest = JSON.parse(

@@ -16,7 +16,7 @@
     "longDescription": "Loads a Markdown style file from the plugin, the user config, or the project config. The style is added as developer context at session start.",
     "developerName": "Jonas Ha",
     "category": "Productivity",
-    "capabilities": ["Instructions"],
+    "capabilities": ["Instructions", "Lifecycle hooks"],
     "websiteURL": "https://github.com/j-d-ha/agent-output-style"
   }
 }

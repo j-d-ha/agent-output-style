@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$PLUGIN_ROOT/scripts/codex-context.js\"",
+            "command": "node -e \"import('node:url').then(u=>import(u.pathToFileURL(process.env.PLUGIN_ROOT+'/scripts/codex-context.js').href)).then(m=>m.run()).catch(()=>{})\"",
             "statusMessage": "Loading output style",
             "timeout": 10
           }

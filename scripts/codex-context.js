@@ -180,6 +180,11 @@ async function main() {
   );
 }
 
+/** Entry point for `node -e` launchers. Never throws. */
+export async function run() {
+  await main().catch(() => {});
+}
+
 // Codex can close the read end early. Do not surface EPIPE as a hook failure.
 process.stdout.on("error", () => {});
 
