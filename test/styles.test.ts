@@ -1,11 +1,20 @@
-import { describe, expect, test } from "bun:test";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { afterAll, describe, expect, test } from "bun:test";
+import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { discover, parse, render, resolve } from "../src/styles.js";
 
+const directories: string[] = [];
+
+afterAll(() => {
+  for (const directory of directories) {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
 const file = (name: string, content: string) => {
   const directory = mkdtempSync(join(tmpdir(), "output-style-"));
+  directories.push(directory);
   writeFileSync(join(directory, name), content);
   return directory;
 };
@@ -56,6 +65,18 @@ describe("discover", () => {
   test("missing directories are skipped", () => {
     expect(discover([join(tmpdir(), "output-style-missing")])).toEqual([]);
   });
+
+  test.skipIf(process.platform === "win32")(
+    "skips a symlink that leaves the style directory",
+    () => {
+      const outside = file("secret.md", "SECRET");
+      const directory = file("plain.md", "---\nname: Plain\n---\nBody.");
+      symlinkSync(join(outside, "secret.md"), join(directory, "evil.md"));
+
+      const names = discover([directory]).map((style) => style.name);
+      expect(names).toEqual(["Plain"]);
+    },
+  );
 
   test("ships the bundled styles from the top-level styles folder", () => {
     const styles = discover([join(import.meta.dir, "..", "styles")]);

@@ -1,8 +1,16 @@
-import { describe, expect, test } from "bun:test";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { afterAll, describe, expect, test } from "bun:test";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import plugin from "../src/index.js";
+
+const directories: string[] = [];
+
+afterAll(() => {
+  for (const directory of directories) {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
 
 /** Smallest fake of the plugin context, enough to run setup and one request. */
 const harness = async (
@@ -11,6 +19,7 @@ const harness = async (
   initialStorage: Record<string, string> = {},
 ) => {
   const directory = mkdtempSync(join(tmpdir(), "output-style-plugin-"));
+  directories.push(directory);
   writeFileSync(
     join(directory, "terse.md"),
     "---\nname: Terse\n---\nDrop filler.",

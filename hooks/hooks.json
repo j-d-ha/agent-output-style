@@ -1,0 +1,17 @@
+{
+  "description": "Inject the configured output style at session start.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"const r=process.env.PLUGIN_ROOT||process.env.CLAUDE_PLUGIN_ROOT;if(!r)throw new Error('PLUGIN_ROOT is not set');import('node:url').then(u=>import(u.pathToFileURL(r+'/scripts/codex-context.js').href)).then(m=>m.run()).catch(e=>process.stderr.write('output-style: '+e.message+String.fromCharCode(10)))\"",
+            "statusMessage": "Loading output style",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

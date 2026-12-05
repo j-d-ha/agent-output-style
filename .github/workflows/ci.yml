@@ -17,3 +17,5 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun test
       - run: bun run typecheck
+      - run: node --check scripts/codex-context.js
+      - run: npm pack --dry-run
