@@ -112,6 +112,25 @@ describe("buildContext", () => {
     expect(text).toContain("take precedence over conflicting response-style");
     expect(text.endsWith("Be brief.")).toBe(true);
   });
+
+  test("appends the marker only when marker = true", () => {
+    const cwd = scratch();
+    mkdirSync(join(cwd, ".codex"), { recursive: true });
+    writeFileSync(
+      join(cwd, ".codex", "output-style.toml"),
+      'style = "concise"\nmarker = true\n',
+    );
+
+    const text = buildContext({ cwd }, env(scratch()));
+    expect(
+      text.endsWith("End every message with CONCISE on its own line."),
+    ).toBe(true);
+  });
+
+  test("leaves the marker off by default", () => {
+    const text = buildContext({ cwd: scratch() }, env(user("concise")));
+    expect(text).not.toContain("End every message with");
+  });
 });
 
 test.skipIf(process.platform === "win32")(

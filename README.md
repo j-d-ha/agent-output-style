@@ -125,9 +125,16 @@ The adapter adds a `# Output style: <name>` header to every block. Each bundled
 style also carries one short Bad/Good example, because a concrete pair pins tone
 better than adjectives.
 
-Every bundled style ends with a marker rule: `End every message with NAME on
-its own line.` The last line of a reply names the active style. Keep the same
-line when you copy a style so the active style stays verifiable.
+The renderer can end every reply with a marker line that names the active style.
+The marker is a debug aid, so it is off by default. Turn it on in the harness
+config:
+
+- OpenCode: `"markerLine": true` in the plugin options.
+- Codex: `marker = true` in `output-style.toml`.
+
+The renderer adds the line. Keep a marker line out of a style body. The renderer
+strips a trailing marker line from a copied style file, so the line never
+appears twice.
 
 ## Use: OpenCode
 
@@ -154,10 +161,12 @@ project:
 
 ```toml
 style = "concise"
+marker = false
 ```
 
 The project file wins over the user file. The value is the style file name
 without `.md`, case-insensitive. Use `default`, `none`, or `off` for no style.
+`marker` is off by default.
 
 A `SessionStart` hook injects the style as developer context. It runs on
 `startup`, `resume`, `clear`, `compact`, and `fork`. So the style survives a
@@ -179,6 +188,7 @@ if you want them covered.
       "options": {
         "defaultStyle": "caveman",
         "directories": ["/Users/you/styles"],
+        "markerLine": false,
       },
     },
   ],

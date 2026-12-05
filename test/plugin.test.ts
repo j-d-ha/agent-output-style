@@ -135,4 +135,16 @@ describe("output-style plugin", () => {
 
     expect(system()[0].text).toMatch(/^# Output style: Terse\n\n/);
   });
+
+  test("adds the marker only when markerLine is on", async () => {
+    const on = await harness("Terse", { markerLine: true });
+    expect(
+      on
+        .system()[0]
+        .text.endsWith("End every message with TERSE on its own line."),
+    ).toBe(true);
+
+    const off = await harness("Terse");
+    expect(off.system()[0].text).not.toContain("End every message with");
+  });
 });

@@ -26,5 +26,3 @@ Example:
 
 Bad: "This report covers the migration, which is blocked."
 Good: "The migration is blocked on the auth timeout."
-
-End every message with BLUF on its own line.

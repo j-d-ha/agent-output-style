@@ -97,7 +97,9 @@ describe("discover", () => {
     expect(styles.every((style) => style.body.length > 0)).toBe(true);
     for (const style of styles) {
       const marker = `End every message with ${style.name.toUpperCase()} on its own line.`;
-      expect(style.body.endsWith(marker)).toBe(true);
+      expect(style.body).not.toContain("End every message with");
+      expect(render(style)).not.toContain(marker);
+      expect(render(style, true).endsWith(marker)).toBe(true);
     }
   });
 });
@@ -120,5 +122,21 @@ describe("resolve and render", () => {
     );
     expect(render(override)).toMatch(/^# Output style: terse\n\n/);
     expect(render(override)).toContain("take precedence");
+  });
+
+  test("adds the marker only when markerLine is on", () => {
+    expect(render(style)).toBe("# Output style: Caveman\n\nTerse.");
+    expect(render(style, true)).toBe(
+      "# Output style: Caveman\n\nTerse.\n\nEnd every message with CAVEMAN on its own line.",
+    );
+  });
+
+  test("drops a marker line copied into a style file", () => {
+    const copied = parse(
+      "---\nname: Caveman\n---\nTerse.\n\nEnd every message with CAVEMAN on its own line.",
+      "caveman",
+    );
+    expect(render(copied)).toBe("# Output style: Caveman\n\nTerse.");
+    expect(render(copied, true)).toMatch(/CAVEMAN on its own line\.$/);
   });
 });

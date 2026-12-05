@@ -17,6 +17,8 @@ import { fileURLToPath } from "node:url";
 const OFF = new Set(["default", "none", "off"]);
 const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/;
 const SETTING = /^\s*style\s*=\s*["']([^"']*)["']/m;
+const MARKER_SETTING = /^\s*marker\s*=\s*(true|false)\s*$/im;
+const MARKER = /\n*End every message with .+? on its own line\.?$/i;
 const MAX_STDIN = 1_000_000;
 
 /** Same rule as unquote() in src/styles.ts: strip only a matching pair.
@@ -50,6 +52,23 @@ function readSetting(directories) {
   return undefined;
 }
 
+/** Read the first `marker = true|false` from a list of directories.
+ * @param {string[]} directories
+ */
+function readMarker(directories) {
+  for (const directory of directories) {
+    const file = join(directory, "output-style.toml");
+    try {
+      if (!existsSync(file)) continue;
+      const match = MARKER_SETTING.exec(readFileSync(file, "utf8"));
+      if (match) return match[1].toLowerCase() === "true";
+    } catch {
+      continue;
+    }
+  }
+  return false;
+}
+
 /** Read a style file and keep only the frontmatter fields this adapter needs.
  * @param {string} path
  * @param {string} fallbackName
@@ -78,15 +97,24 @@ function readStyle(path, fallbackName) {
 
 /** Same text as render() in src/styles.ts, so both harnesses inject one style.
  * @param {{ name: string, keepCodingInstructions: boolean, body: string }} style
+ * @param {boolean} [markerLine]
  */
-function render(style) {
+function render(style, markerLine = false) {
   const header = `# Output style: ${style.name}`;
-  if (style.keepCodingInstructions) return [header, style.body].join("\n\n");
-  return [
-    header,
-    "These output style instructions take precedence over conflicting response-style guidance in other instructions.",
-    style.body,
-  ].join("\n\n");
+  const body = style.body.replace(MARKER, "").trim();
+  const parts = [header];
+  if (!style.keepCodingInstructions) {
+    parts.push(
+      "These output style instructions take precedence over conflicting response-style guidance in other instructions.",
+    );
+  }
+  if (body) parts.push(body);
+  if (markerLine) {
+    parts.push(
+      `End every message with ${style.name.toUpperCase()} on its own line.`,
+    );
+  }
+  return parts.join("\n\n");
 }
 
 /**
@@ -147,12 +175,15 @@ export function buildContext(input, env = process.env) {
 
   const codexHome = env.CODEX_HOME || join(homedir(), ".codex");
   const project = join(cwd, ".codex");
-  const name = readSetting([project, codexHome])?.replace(/\.md$/i, "");
+  const config = [project, codexHome];
+  const name = readSetting(config)?.replace(/\.md$/i, "");
   if (!name || OFF.has(name.toLowerCase())) return "";
   // join() cannot escape the style directories, but reject anyway before use.
   if (name.includes("/") || name.includes("\\") || name.includes("..")) {
     return "";
   }
+
+  const markerLine = readMarker(config);
 
   for (const directory of [
     join(project, "output-styles"),
@@ -163,7 +194,7 @@ export function buildContext(input, env = process.env) {
     // An unreadable or hostile entry must not cancel the fallback chain.
     if (!path) continue;
     try {
-      return render(readStyle(path, basename(path, ".md")));
+      return render(readStyle(path, basename(path, ".md")), markerLine);
     } catch {
       continue;
     }

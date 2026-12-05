@@ -24,5 +24,3 @@ Example:
 
 Bad: "I used the existing auth wrapper for the new route."
 Good: "`withAuth` covers the new route, like every other route."
-
-End every message with EXPLANATORY on its own line.

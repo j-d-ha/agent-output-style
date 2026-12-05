@@ -13,6 +13,8 @@ interface Options {
   readonly defaultStyle?: string;
   /** Extra style directories, highest precedence last. */
   readonly directories?: readonly string[];
+  /** Append a marker line naming the active style. Debug aid, off by default. */
+  readonly markerLine?: boolean;
 }
 
 export default Plugin.define({
@@ -34,6 +36,7 @@ export default Plugin.define({
       typeof options.defaultStyle === "string"
         ? options.defaultStyle
         : undefined;
+    const markerLine = options.markerLine === true;
 
     const load = () => discover(directories);
 
@@ -84,7 +87,7 @@ export default Plugin.define({
       if (!active) return;
       // After the built-in parts. The text is identical between turns, so the
       // provider can cache the prompt prefix.
-      event.system.push({ type: "text", text: render(active) });
+      event.system.push({ type: "text", text: render(active, markerLine) });
     });
 
     await ctx.command.transform((editor) => {
