@@ -109,6 +109,12 @@ bun run typecheck
 See `AGENTS.md` for the repository layout, the style contract, and the change
 checklist.
 
+## Trust
+
+A style file becomes system-prompt text. Treat a style file like code. A cloned
+project can add styles under `.opencode/output-styles/` and change agent
+behavior. Review those files before you open the project.
+
 ## Limits
 
 OpenCode always keeps its own coding instructions. `keep-coding-instructions:
