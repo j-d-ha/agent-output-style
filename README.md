@@ -57,6 +57,10 @@ Respond terse. Drop articles, filler, and pleasantries. Keep technical terms exa
 - `description` is shown in the list.
 - `keep-coding-instructions` defaults to `true`. Set `false` when the style should
   override conflicting response guidance.
+- Frontmatter uses one `key: value` pair per line. It is not full YAML, and
+  multiline values are not supported.
+- The names `default`, `none`, and `off` are reserved for the clear command. A
+  style with one of these names cannot be selected.
 
 The plugin adds a `# Output style: <name>` header to every block. Each bundled
 style also carries one short Bad/Good example, because a concrete pair pins tone
@@ -80,7 +84,8 @@ a `# Output style: <name>` block, after the built-in parts. A switch applies to
 the next request, in every session.
 
 Edit a style file, then run `/output-style <name>` again to reload the text.
-Restarting OpenCode also reloads it.
+Restarting OpenCode also reloads it. If the active style file is deleted, the
+next start uses `defaultStyle`, or no style when `defaultStyle` is unset.
 
 ## Options
 

@@ -15,6 +15,11 @@
     "opencode-plugin",
     "output-style"
   ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/j-d-ha/opencode-output-style.git"
+  },
+  "author": "Jonas Ha <jonas-ha@outlook.com>",
   "license": "MIT",
   "scripts": {
     "test": "bun test",
