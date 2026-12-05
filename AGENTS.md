@@ -43,6 +43,7 @@ bun run typecheck
 ```
 
 Run `bun test` and `bun run typecheck` before every commit. Both must pass.
+Bun and Node.js 18+ are required: the Codex hook tests spawn `node` and `sh`.
 
 ## Style file contract
 

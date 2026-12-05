@@ -121,8 +121,14 @@ function findStyle(directory, name) {
   } catch {
     return undefined;
   }
+  // Lowercase suffix only, like src/styles.ts. Prefer the exact spelling so
+  // two files that differ only by case always resolve the same way.
   const wanted = `${name}.md`.toLowerCase();
-  const file = files.find((entry) => entry.toLowerCase() === wanted);
+  const matches = files
+    .filter((entry) => entry.endsWith(".md"))
+    .filter((entry) => entry.toLowerCase() === wanted)
+    .sort();
+  const file = matches.includes(`${name}.md`) ? `${name}.md` : matches[0];
   if (!file) return undefined;
   const path = join(directory, file);
   return isStyleFile(path, directory) ? path : undefined;

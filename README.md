@@ -30,7 +30,7 @@ it is, `"plugins": ["agent-output-style"]` also works.
 ## Install: Codex
 
 Codex installs plugins from a marketplace by git clone. The hook runs with
-`node`, so Node.js must be on `PATH`. Add this entry to your
+`node`, so Node.js 18 or later must be on `PATH`. Add this entry to your
 marketplace file (`.agents/plugins/marketplace.json`):
 
 ```json
@@ -194,6 +194,8 @@ bun install
 bun test
 bun run typecheck
 ```
+
+Requires Bun and Node.js 18+. The Codex hook tests spawn `node` and `sh`.
 
 See `AGENTS.md` for the repository layout, the style contract, and the change
 checklist.

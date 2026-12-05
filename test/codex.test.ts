@@ -203,6 +203,37 @@ test("the hook wiring is valid and points at the script", () => {
   expect(handlers[0].command).toContain("process.env.PLUGIN_ROOT");
 });
 
+test("ignores an uppercase .MD suffix, like the OpenCode core", () => {
+  const cwd = project("upper");
+  mkdirSync(join(cwd, ".codex", "output-styles"), { recursive: true });
+  writeFileSync(
+    join(cwd, ".codex", "output-styles", "upper.MD"),
+    "---\nname: Upper\n---\n\nBody.",
+  );
+
+  expect(buildContext({ cwd }, env(scratch()))).toBe("");
+});
+
+test.skipIf(process.platform === "win32")(
+  "runs the exact command from hooks.json",
+  () => {
+    const hooks = JSON.parse(
+      readFileSync(join(root, "hooks", "hooks.json"), "utf8"),
+    );
+    const command: string = hooks.hooks.SessionStart[0].hooks[0].command;
+    const cwd = scratch();
+
+    const result = spawnSync("sh", ["-c", command], {
+      input: JSON.stringify({ cwd, hook_event_name: "SessionStart" }),
+      env: { ...process.env, CODEX_HOME: user("bluf"), PLUGIN_ROOT: root },
+      encoding: "utf8",
+    });
+
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("# Output style: BLUF");
+  },
+);
+
 test("the Codex manifest version matches package.json", () => {
   const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
   const manifest = JSON.parse(
