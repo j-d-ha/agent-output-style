@@ -98,6 +98,17 @@ Restarting OpenCode also reloads it.
 }
 ```
 
+## Development
+
+```sh
+bun install
+bun test
+bun run typecheck
+```
+
+See `AGENTS.md` for the repository layout, the style contract, and the change
+checklist.
+
 ## Limits
 
 OpenCode always keeps its own coding instructions. `keep-coding-instructions:

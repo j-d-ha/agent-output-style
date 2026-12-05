@@ -16,6 +16,10 @@
     "output-style"
   ],
   "license": "MIT",
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  },
   "dependencies": {
     "@opencode/plugin": "latest"
   },
