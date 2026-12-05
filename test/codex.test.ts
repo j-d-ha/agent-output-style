@@ -234,6 +234,12 @@ test.skipIf(process.platform === "win32")(
   },
 );
 
+test("accepts a style name with the .md suffix", () => {
+  const cwd = project("concise.md");
+  const text = buildContext({ cwd }, env(scratch()));
+  expect(text.startsWith("# Output style: Concise\n\n")).toBe(true);
+});
+
 test("the Codex manifest version matches package.json", () => {
   const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
   const manifest = JSON.parse(

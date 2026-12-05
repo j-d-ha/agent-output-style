@@ -147,7 +147,7 @@ export function buildContext(input, env = process.env) {
 
   const codexHome = env.CODEX_HOME || join(homedir(), ".codex");
   const project = join(cwd, ".codex");
-  const name = readSetting([project, codexHome]);
+  const name = readSetting([project, codexHome])?.replace(/\.md$/i, "");
   if (!name || OFF.has(name.toLowerCase())) return "";
   // join() cannot escape the style directories, but reject anyway before use.
   if (name.includes("/") || name.includes("\\") || name.includes("..")) {
