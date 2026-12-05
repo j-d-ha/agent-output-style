@@ -1,0 +1,17 @@
+{
+  "description": "Inject the configured output style at session start.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$PLUGIN_ROOT/scripts/codex-context.js\"",
+            "statusMessage": "Loading output style",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

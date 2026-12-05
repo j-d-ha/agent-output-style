@@ -1,23 +1,27 @@
 {
-  "name": "opencode-output-style",
+  "name": "agent-output-style",
   "version": "0.1.0",
-  "description": "Claude-style output styles for OpenCode: switch a session's response style with /output-style",
+  "description": "Claude-style output styles for coding agents: pick a Markdown file and it changes how the agent writes its reply",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"
   },
   "files": [
     "src",
-    "styles"
+    "styles",
+    "scripts",
+    "hooks",
+    ".codex-plugin"
   ],
   "keywords": [
-    "opencode",
-    "opencode-plugin",
-    "output-style"
+    "agent",
+    "output-style",
+    "codex-plugin",
+    "opencode-plugin"
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/j-d-ha/opencode-output-style.git"
+    "url": "git+https://github.com/j-d-ha/agent-output-style.git"
   },
   "author": "Jonas Ha <jonas-ha@outlook.com>",
   "license": "MIT",

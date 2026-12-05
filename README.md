@@ -1,29 +1,79 @@
-# opencode-output-style
+# agent-output-style
 
-Claude-style output styles for OpenCode. An output style is a Markdown file that
-adds response-style instructions to every model request in a session.
+Claude-style output styles for coding agents. An output style is a Markdown
+file that adds response-style instructions to every model request in a session.
 
-## Install
+Two harnesses are supported today:
+
+| Harness  | Entry point                | Switch with                       |
+| -------- | -------------------------- | --------------------------------- |
+| OpenCode | `src/index.ts`             | `/output-style <name>`            |
+| Codex    | `scripts/codex-context.js` | `style = "<name>"` in a TOML file |
+
+Both harnesses read the same `styles/` directory. Copy a style once and it works
+in both.
+
+## Install: OpenCode
 
 Add the directory to `plugins` in `opencode.jsonc` (absolute path, or relative to
 the config file):
 
 ```jsonc
 {
-  "plugins": ["/Users/you/Repos/JS/opencode-output-style"],
+  "plugins": ["/Users/you/Repos/JS/agent-output-style"],
 }
 ```
 
-Config reloads live; no restart.
+Config reloads live; no restart. An npm install works too, once the package is
+published: `"plugins": ["agent-output-style"]`.
+
+## Install: Codex
+
+Codex installs plugins from a marketplace by git clone. Add this entry to your
+marketplace file (`.agents/plugins/marketplace.json`):
+
+```json
+{
+  "name": "agent-output-style",
+  "plugins": [
+    {
+      "name": "agent-output-style",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/j-d-ha/agent-output-style.git",
+        "ref": "main"
+      },
+      "category": "Productivity"
+    }
+  ]
+}
+```
+
+Then install it:
+
+```sh
+codex plugin marketplace add <path-or-url-of-your-marketplace>
+codex plugin add agent-output-style@agent-output-style
+```
+
+Codex requires a one-time trust review for plugin hooks. Run `/hooks` and
+approve the `SessionStart` handler. Until you do, Codex skips the hook and no
+style is applied.
+
+A hook change also needs a new review. An edit to a style file does not.
 
 ## Styles
 
 Styles load from, in order (later directories win on a duplicate name):
 
-1. `styles/` bundled with this plugin
-2. `~/.config/opencode/output-styles/*.md` (honors `$XDG_CONFIG_HOME`)
-3. `<project>/.opencode/output-styles/*.md`
-4. `options.directories`, in order
+| Order | OpenCode                                 | Codex                                 |
+| ----- | ---------------------------------------- | ------------------------------------- |
+| 1     | `styles/` bundled with this plugin       | `styles/` bundled with this plugin    |
+| 2     | `~/.config/opencode/output-styles/*.md`  | `~/.codex/output-styles/*.md`         |
+| 3     | `<project>/.opencode/output-styles/*.md` | `<project>/.codex/output-styles/*.md` |
+| 4     | `options.directories`                    | none                                  |
+
+OpenCode honors `$XDG_CONFIG_HOME`. Codex honors `$CODEX_HOME`.
 
 ### Bundled
 
@@ -54,23 +104,22 @@ Respond terse. Drop articles, filler, and pleasantries. Keep technical terms exa
 ```
 
 - `name` defaults to the file name.
-- `description` is shown in the list.
+- `description` is shown in the OpenCode list.
 - `keep-coding-instructions` defaults to `true`. Set `false` when the style should
   override conflicting response guidance.
 - Frontmatter uses one `key: value` pair per line. It is not full YAML, and
   multiline values are not supported.
-- The names `default`, `none`, and `off` are reserved for the clear command. A
-  style with one of these names cannot be selected.
+- The names `default`, `none`, and `off` are reserved for the clear command.
 
-The plugin adds a `# Output style: <name>` header to every block. Each bundled
+The adapter adds a `# Output style: <name>` header to every block. Each bundled
 style also carries one short Bad/Good example, because a concrete pair pins tone
 better than adjectives.
 
 Every bundled style ends with a marker rule: `End every message with NAME on
 its own line.` The last line of a reply names the active style. Keep the same
-line when you copy a style so `/output-style` stays verifiable.
+line when you copy a style so the active style stays verifiable.
 
-## Use
+## Use: OpenCode
 
 ```text
 /output-style              list styles and mark the current one
@@ -87,13 +136,36 @@ Edit a style file, then run `/output-style <name>` again to reload the text.
 Restarting OpenCode also reloads it. If the active style file is deleted, the
 next start uses `defaultStyle`, or no style when `defaultStyle` is unset.
 
-## Options
+## Use: Codex
+
+Codex is config-file driven. There is no in-session switch. Create
+`<project>/.codex/output-style.toml`, or `~/.codex/output-style.toml` for every
+project:
+
+```toml
+style = "concise"
+```
+
+The project file wins over the user file. The value is the style file name
+without `.md`, case-insensitive. Use `default`, `none`, or `off` for no style.
+
+A `SessionStart` hook injects the style as developer context. It runs on
+`startup`, `resume`, `clear`, `compact`, and `fork`. So the style survives a
+compaction and a resumed session.
+
+To reload after a config change, run `/compact` or start a new session. To
+reload after editing a style file, do the same.
+
+Subagents are not styled. Add a `SubagentStart` handler with the same command
+if you want them covered.
+
+## Options: OpenCode
 
 ```jsonc
 {
   "plugins": [
     {
-      "package": "/Users/you/Repos/JS/opencode-output-style",
+      "package": "/Users/you/Repos/JS/agent-output-style",
       "options": {
         "defaultStyle": "caveman",
         "directories": ["/Users/you/styles"],
@@ -102,6 +174,8 @@ next start uses `defaultStyle`, or no style when `defaultStyle` is unset.
   ],
 }
 ```
+
+Codex has no plugin options. Use `output-style.toml`.
 
 ## Development
 
@@ -117,14 +191,22 @@ checklist.
 ## Trust
 
 A style file becomes system-prompt text. Treat a style file like code. A cloned
-project can add styles under `.opencode/output-styles/` and change agent
-behavior. Review those files before you open the project.
+project can add styles under `.opencode/output-styles/` or
+`.codex/output-styles/` and change agent behavior. Review those files before you
+open the project.
+
+The Codex plugin also runs a script, `scripts/codex-context.js`. Read it before
+you trust the hook.
 
 ## Limits
 
 OpenCode always keeps its own coding instructions. `keep-coding-instructions:
 false` cannot remove them, so it only prepends a precedence line. There is no
 natural-language style switching or per-agent style; use the command.
+
+Codex has no command. A style change needs a config edit and a new session or a
+compaction. Codex also caps `additionalContext` at about 2,500 tokens and spills
+longer text to a file; every bundled style is far below that cap.
 
 The style applies to agent requests only. Session titles and compaction
 summaries stay unstyled.

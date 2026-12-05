@@ -1,0 +1,22 @@
+{
+  "name": "agent-output-style",
+  "version": "0.1.0",
+  "description": "Claude-style output styles for coding agents: pick a Markdown file and it changes how the agent writes its reply.",
+  "author": {
+    "name": "Jonas Ha",
+    "email": "jonas-ha@outlook.com"
+  },
+  "homepage": "https://github.com/j-d-ha/agent-output-style",
+  "repository": "https://github.com/j-d-ha/agent-output-style",
+  "license": "MIT",
+  "keywords": ["output-style", "codex-plugin", "opencode-plugin"],
+  "interface": {
+    "displayName": "Output style",
+    "shortDescription": "Switch the agent's response style",
+    "longDescription": "Loads a Markdown style file from the plugin, the user config, or the project config. The style is added as developer context at session start.",
+    "developerName": "Jonas Ha",
+    "category": "Productivity",
+    "capabilities": ["Instructions"],
+    "websiteURL": "https://github.com/j-d-ha/agent-output-style"
+  }
+}

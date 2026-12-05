@@ -6,8 +6,9 @@
     "moduleDetection": "force",
     "strict": true,
     "noEmit": true,
+    "allowJs": true,
     "skipLibCheck": true,
     "types": ["bun"]
   },
-  "include": ["src", "test"]
+  "include": ["src", "test", "scripts"]
 }
