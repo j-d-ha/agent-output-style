@@ -1,9 +1,10 @@
-import { describe, expect, test } from "bun:test";
+import { afterAll, describe, expect, test } from "bun:test";
 import {
   existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  rmSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
@@ -13,7 +14,19 @@ import { spawnSync } from "node:child_process";
 import { buildContext } from "../scripts/codex-context.js";
 import { parse, render } from "../src/styles.js";
 
-const scratch = () => mkdtempSync(join(tmpdir(), "output-style-codex-"));
+const directories: string[] = [];
+
+afterAll(() => {
+  for (const directory of directories) {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+const scratch = () => {
+  const directory = mkdtempSync(join(tmpdir(), "output-style-codex-"));
+  directories.push(directory);
+  return directory;
+};
 const root = join(import.meta.dir, "..");
 
 const user = (style: string) => {

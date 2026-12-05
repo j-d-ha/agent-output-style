@@ -19,7 +19,9 @@ const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/;
 const SETTING = /^\s*style\s*=\s*["']([^"']*)["']/m;
 const MAX_STDIN = 1_000_000;
 
-/** Same rule as unquote() in src/styles.ts: strip only a matching pair. */
+/** Same rule as unquote() in src/styles.ts: strip only a matching pair.
+ * @param {string} value
+ */
 function unquote(value) {
   if (
     value.length >= 2 &&
@@ -31,7 +33,9 @@ function unquote(value) {
   return value;
 }
 
-/** Read the first `style = "..."` from a list of directories. */
+/** Read the first `style = "..."` from a list of directories.
+ * @param {string[]} directories
+ */
 function readSetting(directories) {
   for (const directory of directories) {
     const file = join(directory, "output-style.toml");
@@ -46,7 +50,10 @@ function readSetting(directories) {
   return undefined;
 }
 
-/** Read a style file and keep only the frontmatter fields this adapter needs. */
+/** Read a style file and keep only the frontmatter fields this adapter needs.
+ * @param {string} path
+ * @param {string} fallbackName
+ */
 function readStyle(path, fallbackName) {
   const content = readFileSync(path, "utf8");
   const frontmatter = FRONTMATTER.exec(content);
@@ -69,7 +76,9 @@ function readStyle(path, fallbackName) {
   };
 }
 
-/** Same text as render() in src/styles.ts, so both harnesses inject one style. */
+/** Same text as render() in src/styles.ts, so both harnesses inject one style.
+ * @param {{ name: string, keepCodingInstructions: boolean, body: string }} style
+ */
 function render(style) {
   const header = `# Output style: ${style.name}`;
   if (style.keepCodingInstructions) return [header, style.body].join("\n\n");
@@ -86,6 +95,10 @@ function render(style) {
  * style text would then become developer context. A FIFO or a directory is
  * never a style file.
  */
+/**
+ * @param {string} path
+ * @param {string} directory
+ */
 function isStyleFile(path, directory) {
   try {
     const stat = lstatSync(path);
@@ -97,6 +110,10 @@ function isStyleFile(path, directory) {
 }
 
 /** Exact file name first, then a case-insensitive scan, like src/styles.ts. */
+/**
+ * @param {string} directory
+ * @param {string} name
+ */
 function findStyle(directory, name) {
   let files;
   try {
@@ -111,7 +128,10 @@ function findStyle(directory, name) {
   return isStyleFile(path, directory) ? path : undefined;
 }
 
-/** Build the additionalContext text. Returns "" when no style applies. */
+/** Build the additionalContext text. Returns "" when no style applies.
+ * @param {{ cwd?: string, hook_event_name?: string }} input
+ * @param {Record<string, string | undefined>} [env]
+ */
 export function buildContext(input, env = process.env) {
   const cwd = input?.cwd;
   const pluginRoot =
