@@ -6,7 +6,7 @@ An output-style package for coding agents. A style is a Markdown file that
 changes how an agent writes its reply. A harness adapter loads the styles and
 adds the active one to the model request.
 
-The styles are shared. Each harness gets its own adapter later. Do not put
+The styles are shared. OpenCode and Codex each have an adapter. Do not put
 harness-specific behavior into the shared styles.
 
 ## Layout
@@ -25,9 +25,9 @@ harness-specific behavior into the shared styles.
 `src/styles.ts` is the portability boundary. Keep it free of harness imports so
 another adapter can reuse it as is.
 
-The repo root is also the plugin root for every harness. Codex and Claude look
-for manifests at the root (`.codex-plugin/`, `.claude-plugin/`). Do not move a
-harness into a subpackage without checking its installer.
+The repo root is also the plugin root for every harness. Codex looks for
+`.codex-plugin/` at the root. A future harness adds its own root manifest. Do
+not move a harness into a subpackage without checking its installer.
 
 Codex installs by git clone with no install and no build step. So
 `scripts/codex-context.js` must stay plain JavaScript with zero dependencies.
@@ -69,7 +69,8 @@ line.` The tests enforce this for every bundled style.
   adjectives.
 
 Style names must be unique across all directories. A later directory wins on a
-duplicate name. Resolution accepts either the frontmatter name or the file name.
+duplicate name. OpenCode resolves by frontmatter name or file name. Codex
+matches the file name only and uses the first directory that has that file.
 
 ## Working rules
 

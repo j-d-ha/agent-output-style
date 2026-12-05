@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "opencode-output-style",
+      "name": "agent-output-style",
       "dependencies": {
         "@opencode/plugin": "latest",
       },

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -15,7 +16,7 @@ import { parse, render } from "../src/styles.js";
 const scratch = () => mkdtempSync(join(tmpdir(), "output-style-codex-"));
 const root = join(import.meta.dir, "..");
 
-const user = (style: string, file = "concise") => {
+const user = (style: string) => {
   const home = scratch();
   writeFileSync(join(home, "output-style.toml"), `style = "${style}"\n`);
   return home;
@@ -100,23 +101,30 @@ describe("buildContext", () => {
   });
 });
 
-test("runs when launched through a symlinked path", () => {
-  // macOS /tmp is a symlink to /private/tmp. A path comparison without
-  // realpath() made the hook exit silently in that case.
-  const directory = scratch();
-  const link = join(directory, "style.js");
-  symlinkSync(join(root, "scripts", "codex-context.js"), link);
+test.skipIf(process.platform === "win32")(
+  "runs when launched through a symlinked path",
+  () => {
+    // macOS /tmp is a symlink to /private/tmp. A path comparison without
+    // realpath() made the hook exit silently in that case.
+    const directory = scratch();
+    const link = join(directory, "style.js");
+    symlinkSync(join(root, "scripts", "codex-context.js"), link);
 
-  const home = user("concise");
-  const result = spawnSync(process.execPath, [link], {
-    input: JSON.stringify({ cwd: directory, hook_event_name: "SessionStart" }),
-    env: { ...process.env, CODEX_HOME: home, PLUGIN_ROOT: root },
-    encoding: "utf8",
-  });
+    const home = user("concise");
+    // Spawn node, the interpreter Codex uses, not Bun.
+    const result = spawnSync("node", [link], {
+      input: JSON.stringify({
+        cwd: directory,
+        hook_event_name: "SessionStart",
+      }),
+      env: { ...process.env, CODEX_HOME: home, PLUGIN_ROOT: root },
+      encoding: "utf8",
+    });
 
-  expect(result.status).toBe(0);
-  expect(result.stdout).toContain("# Output style: Concise");
-});
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("# Output style: Concise");
+  },
+);
 
 test("resolves the file name case-insensitively", () => {
   const cwd = scratch();
@@ -189,4 +197,11 @@ test("the Codex manifest version matches package.json", () => {
   );
   expect(manifest.version).toBe(pkg.version);
   expect(manifest.name).toBe(pkg.name);
+});
+
+test("every shipped path exists", () => {
+  const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+  for (const path of pkg.files as string[]) {
+    expect(existsSync(join(root, path))).toBe(true);
+  }
 });

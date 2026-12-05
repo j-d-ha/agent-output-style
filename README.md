@@ -10,8 +10,8 @@ Two harnesses are supported today:
 | OpenCode | `src/index.ts`             | `/output-style <name>`            |
 | Codex    | `scripts/codex-context.js` | `style = "<name>"` in a TOML file |
 
-Both harnesses read the same `styles/` directory. Copy a style once and it works
-in both.
+Both harnesses read the same bundled `styles/` directory. One bundled style
+works in both. A user or project style directory is harness-specific.
 
 ## Install: OpenCode
 
@@ -24,12 +24,13 @@ the config file):
 }
 ```
 
-Config reloads live; no restart. An npm install works too, once the package is
-published: `"plugins": ["agent-output-style"]`.
+Config reloads live; no restart. The package is not published to npm yet. Once
+it is, `"plugins": ["agent-output-style"]` also works.
 
 ## Install: Codex
 
-Codex installs plugins from a marketplace by git clone. Add this entry to your
+Codex installs plugins from a marketplace by git clone. The hook runs with
+`node`, so Node.js must be on `PATH`. Add this entry to your
 marketplace file (`.agents/plugins/marketplace.json`):
 
 ```json
@@ -64,7 +65,8 @@ Codex requires a one-time trust review for plugin hooks. Run `/hooks` and
 approve the `SessionStart` handler. Until you do, Codex skips the hook and no
 style is applied.
 
-A hook change also needs a new review. An edit to a style file does not.
+A change to a hook, or to a bundled script, also needs a new review. An edit to
+a style file does not.
 
 ## Styles
 
@@ -79,6 +81,10 @@ Styles load from, in order (later directories win on a duplicate name):
 
 OpenCode honors `$XDG_CONFIG_HOME`. Codex honors `$CODEX_HOME`.
 
+OpenCode resolves a style by frontmatter name or file name, and a later
+directory wins on a duplicate name. Codex matches the file name only and uses
+the first directory that has that file.
+
 ### Bundled
 
 | Style         | Effect                                                                      |
@@ -92,8 +98,8 @@ OpenCode honors `$XDG_CONFIG_HOME`. Codex honors `$CODEX_HOME`.
 | `BLUF`        | Bottom line up front: conclusion in the first sentence, details after       |
 | `ASD-STE100`  | Simplified Technical English: short active sentences, controlled words      |
 
-Copy any file from `styles/` into a user or project directory to tweak it; the
-copy wins by name.
+Copy any file from `styles/` into a style directory for your harness to tweak
+it; the copy wins by name.
 
 A style is optional frontmatter plus a Markdown body:
 

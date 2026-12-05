@@ -137,7 +137,7 @@ export function buildContext(input, env = process.env) {
     // An unreadable or hostile entry must not cancel the fallback chain.
     if (!path) continue;
     try {
-      return render(readStyle(path, basename(name)));
+      return render(readStyle(path, basename(path, ".md")));
     } catch {
       continue;
     }
