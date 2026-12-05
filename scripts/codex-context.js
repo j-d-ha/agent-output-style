@@ -3,22 +3,45 @@
 // Plain JavaScript with no imports from src/, because Codex runs this from a
 // git clone with no install and no build step.
 
-import { existsSync, readFileSync } from "node:fs";
+import {
+  existsSync,
+  lstatSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+} from "node:fs";
 import { homedir } from "node:os";
-import { basename, join } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { basename, join, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const OFF = new Set(["default", "none", "off"]);
 const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/;
 const SETTING = /^\s*style\s*=\s*["']([^"']*)["']/m;
+const MAX_STDIN = 1_000_000;
+
+/** Same rule as unquote() in src/styles.ts: strip only a matching pair. */
+function unquote(value) {
+  if (
+    value.length >= 2 &&
+    (value[0] === '"' || value[0] === "'") &&
+    value.at(-1) === value[0]
+  ) {
+    return value.slice(1, -1);
+  }
+  return value;
+}
 
 /** Read the first `style = "..."` from a list of directories. */
 function readSetting(directories) {
   for (const directory of directories) {
     const file = join(directory, "output-style.toml");
-    if (!existsSync(file)) continue;
-    const match = SETTING.exec(readFileSync(file, "utf8"));
-    if (match) return match[1].trim();
+    try {
+      if (!existsSync(file)) continue;
+      const match = SETTING.exec(readFileSync(file, "utf8"));
+      if (match) return match[1].trim();
+    } catch {
+      continue;
+    }
   }
   return undefined;
 }
@@ -34,10 +57,7 @@ function readStyle(path, fallbackName) {
       if (separator === -1) continue;
       fields.set(
         line.slice(0, separator).trim().toLowerCase(),
-        line
-          .slice(separator + 1)
-          .trim()
-          .replace(/^["']|["']$/g, ""),
+        unquote(line.slice(separator + 1).trim()),
       );
     }
   }
@@ -60,6 +80,37 @@ function render(style) {
   ].join("\n\n");
 }
 
+/**
+ * Accept a regular file. For a symlink, accept it only when it resolves inside
+ * the style directory. A cloned repo can plant a symlink to ~/.ssh/id_rsa; the
+ * style text would then become developer context. A FIFO or a directory is
+ * never a style file.
+ */
+function isStyleFile(path, directory) {
+  try {
+    const stat = lstatSync(path);
+    if (!stat.isSymbolicLink()) return stat.isFile();
+    return realpathSync(path).startsWith(realpathSync(directory) + sep);
+  } catch {
+    return false;
+  }
+}
+
+/** Exact file name first, then a case-insensitive scan, like src/styles.ts. */
+function findStyle(directory, name) {
+  let files;
+  try {
+    files = readdirSync(directory);
+  } catch {
+    return undefined;
+  }
+  const wanted = `${name}.md`.toLowerCase();
+  const file = files.find((entry) => entry.toLowerCase() === wanted);
+  if (!file) return undefined;
+  const path = join(directory, file);
+  return isStyleFile(path, directory) ? path : undefined;
+}
+
 /** Build the additionalContext text. Returns "" when no style applies. */
 export function buildContext(input, env = process.env) {
   const cwd = input?.cwd;
@@ -72,7 +123,7 @@ export function buildContext(input, env = process.env) {
   const project = join(cwd, ".codex");
   const name = readSetting([project, codexHome]);
   if (!name || OFF.has(name.toLowerCase())) return "";
-  // A config file is user-controlled, but never let it walk the filesystem.
+  // join() cannot escape the style directories, but reject anyway before use.
   if (name.includes("/") || name.includes("\\") || name.includes("..")) {
     return "";
   }
@@ -82,12 +133,13 @@ export function buildContext(input, env = process.env) {
     join(codexHome, "output-styles"),
     join(pluginRoot, "styles"),
   ]) {
-    const path = join(directory, `${name}.md`);
-    if (!existsSync(path)) continue;
+    const path = findStyle(directory, name);
+    // An unreadable or hostile entry must not cancel the fallback chain.
+    if (!path) continue;
     try {
       return render(readStyle(path, basename(name)));
     } catch {
-      return "";
+      continue;
     }
   }
   return "";
@@ -96,7 +148,12 @@ export function buildContext(input, env = process.env) {
 /** Write one Codex hook response. Failures stay silent so a session can start. */
 async function main() {
   const chunks = [];
-  for await (const chunk of process.stdin) chunks.push(chunk);
+  let size = 0;
+  for await (const chunk of process.stdin) {
+    chunks.push(chunk);
+    size += chunk.length;
+    if (size > MAX_STDIN) break;
+  }
 
   let input;
   try {
@@ -123,9 +180,23 @@ async function main() {
   );
 }
 
-if (
-  process.argv[1] &&
-  import.meta.url === pathToFileURL(process.argv[1]).href
-) {
-  await main();
+// Codex can close the read end early. Do not surface EPIPE as a hook failure.
+process.stdout.on("error", () => {});
+
+// Compare real paths. On macOS /tmp is a symlink to /private/tmp, so a plain
+// path comparison would skip main() and the hook would inject nothing.
+function invokedDirectly() {
+  if (!process.argv[1]) return false;
+  try {
+    return (
+      realpathSync(process.argv[1]) ===
+      realpathSync(fileURLToPath(import.meta.url))
+    );
+  } catch {
+    return false;
+  }
+}
+
+if (invokedDirectly()) {
+  await main().catch(() => {});
 }

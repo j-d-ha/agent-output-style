@@ -198,6 +198,10 @@ open the project.
 The Codex plugin also runs a script, `scripts/codex-context.js`. Read it before
 you trust the hook.
 
+A style file must be a regular file. Both adapters ignore a symlink that resolves
+outside its style directory, and ignore a FIFO or a directory. So a cloned
+project cannot point a style at `~/.ssh/id_rsa`.
+
 ## Limits
 
 OpenCode always keeps its own coding instructions. `keep-coding-instructions:

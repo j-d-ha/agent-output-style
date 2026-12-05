@@ -1,5 +1,5 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { lstatSync, readdirSync, readFileSync, realpathSync } from "node:fs";
+import { join, sep } from "node:path";
 
 export interface Style {
   /** Frontmatter `name`, else the file name without `.md`. */
@@ -55,6 +55,9 @@ export function discover(directories: readonly string[]): Style[] {
       if (!file.endsWith(".md") || file.startsWith(".")) continue;
       try {
         const path = join(directory, file);
+        // A cloned repo can plant a symlink to ~/.ssh/id_rsa. Accept a symlink
+        // only when it resolves inside the style directory; skip FIFOs and dirs.
+        if (!isStyleFile(path, directory)) continue;
         const style = parse(
           readFileSync(path, "utf8"),
           file.slice(0, -3),
@@ -98,6 +101,17 @@ export function render(style: Style): string {
     "These output style instructions take precedence over conflicting response-style guidance in other instructions.",
     body,
   ].join("\n\n");
+}
+
+/** Accept a regular file. For a symlink, accept only a target inside `directory`. */
+function isStyleFile(path: string, directory: string): boolean {
+  try {
+    const stat = lstatSync(path);
+    if (!stat.isSymbolicLink()) return stat.isFile();
+    return realpathSync(path).startsWith(realpathSync(directory) + sep);
+  } catch {
+    return false;
+  }
 }
 
 function unquote(value: string): string {

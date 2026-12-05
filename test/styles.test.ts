@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { discover, parse, render, resolve } from "../src/styles.js";
@@ -79,6 +79,20 @@ describe("discover", () => {
       expect(style.body.endsWith(marker)).toBe(true);
     }
   });
+});
+
+describe("discover", () => {
+  test.skipIf(process.platform === "win32")(
+    "skips a symlink that leaves the style directory",
+    () => {
+      const outside = file("secret.md", "SECRET");
+      const directory = file("plain.md", "---\nname: Plain\n---\nBody.");
+      symlinkSync(join(outside, "secret.md"), join(directory, "evil.md"));
+
+      const names = discover([directory]).map((style) => style.name);
+      expect(names).toEqual(["Plain"]);
+    },
+  );
 });
 
 describe("resolve and render", () => {

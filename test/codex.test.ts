@@ -1,8 +1,16 @@
 import { describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { spawnSync } from "node:child_process";
 import { buildContext } from "../scripts/codex-context.js";
+import { parse, render } from "../src/styles.js";
 
 const scratch = () => mkdtempSync(join(tmpdir(), "output-style-codex-"));
 const root = join(import.meta.dir, "..");
@@ -90,6 +98,72 @@ describe("buildContext", () => {
     expect(text).toContain("take precedence over conflicting response-style");
     expect(text.endsWith("Be brief.")).toBe(true);
   });
+});
+
+test("runs when launched through a symlinked path", () => {
+  // macOS /tmp is a symlink to /private/tmp. A path comparison without
+  // realpath() made the hook exit silently in that case.
+  const directory = scratch();
+  const link = join(directory, "style.js");
+  symlinkSync(join(root, "scripts", "codex-context.js"), link);
+
+  const home = user("concise");
+  const result = spawnSync(process.execPath, [link], {
+    input: JSON.stringify({ cwd: directory, hook_event_name: "SessionStart" }),
+    env: { ...process.env, CODEX_HOME: home, PLUGIN_ROOT: root },
+    encoding: "utf8",
+  });
+
+  expect(result.status).toBe(0);
+  expect(result.stdout).toContain("# Output style: Concise");
+});
+
+test("resolves the file name case-insensitively", () => {
+  const cwd = scratch();
+  mkdirSync(join(cwd, ".codex"), { recursive: true });
+  writeFileSync(
+    join(cwd, ".codex", "output-style.toml"),
+    'style = "Concise"\n',
+  );
+  styleFile(join(cwd, ".codex"), "concise", "---\nname: Concise\n---\n\nLead.");
+
+  expect(buildContext({ cwd }, env(scratch()))).toBe(
+    "# Output style: Concise\n\nLead.",
+  );
+});
+
+test.skipIf(process.platform === "win32")(
+  "ignores a style symlink that points outside the style directory",
+  () => {
+    const secret = join(scratch(), "id_rsa");
+    writeFileSync(secret, "SECRET_KEY");
+    const cwd = project("evil");
+    mkdirSync(join(cwd, ".codex", "output-styles"), { recursive: true });
+    symlinkSync(secret, join(cwd, ".codex", "output-styles", "evil.md"));
+
+    expect(buildContext({ cwd }, env(scratch()))).toBe("");
+  },
+);
+
+test("falls back when the project style entry is unusable", () => {
+  const cwd = project("concise");
+  mkdirSync(join(cwd, ".codex", "output-styles", "concise.md"), {
+    recursive: true,
+  });
+
+  const text = buildContext({ cwd }, env(user("concise")));
+  expect(text.startsWith("# Output style: Concise\n\n")).toBe(true);
+  expect(text).toContain("State what happened or what the answer is");
+});
+
+test("renders the same text as the OpenCode core", () => {
+  const cwd = project("odd");
+  const content = "---\nname: \"Foo'\n---\n\nBody.";
+  styleFile(join(cwd, ".codex"), "odd", content);
+
+  expect(buildContext({ cwd }, env(scratch()))).toBe(
+    render(parse(content, "odd")),
+  );
 });
 
 test("the Codex manifest version matches package.json", () => {
