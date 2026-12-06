@@ -91,16 +91,26 @@ export function resolve(
   );
 }
 
+/** A trailing marker line from an existing style file, stripped before render. */
+const MARKER = /\n*End every message with .+? on its own line\.?$/i;
+
 /** Text appended to the system prompt for the active style. */
-export function render(style: Style): string {
+export function render(style: Style, markerLine = false): string {
   const header = `# Output style: ${style.name}`;
-  const body = style.body.trim();
-  if (style.keepCodingInstructions) return [header, body].join("\n\n");
-  return [
-    header,
-    "These output style instructions take precedence over conflicting response-style guidance in other instructions.",
-    body,
-  ].join("\n\n");
+  const body = style.body.trim().replace(MARKER, "").trim();
+  const parts = [header];
+  if (!style.keepCodingInstructions) {
+    parts.push(
+      "These output style instructions take precedence over conflicting response-style guidance in other instructions.",
+    );
+  }
+  if (body) parts.push(body);
+  if (markerLine) {
+    parts.push(
+      `End every message with ${style.name.toUpperCase()} on its own line.`,
+    );
+  }
+  return parts.join("\n\n");
 }
 
 /** Accept a regular file. For a symlink, accept only a target inside `directory`. */

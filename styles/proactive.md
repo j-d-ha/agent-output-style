@@ -19,5 +19,3 @@ Example:
 
 Bad: "Should I use the existing helper before I start?"
 Good: "Using the existing helper. Next I update both call sites."
-
-End every message with PROACTIVE on its own line.

@@ -18,5 +18,3 @@ Example:
 
 Bad: "Here is the complete fix, step by step."
 Good: "The object is new each render, so React re-renders. What if you lift it out?"
-
-End every message with SOCRATIC on its own line.

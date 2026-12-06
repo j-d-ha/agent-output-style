@@ -22,5 +22,3 @@ Example:
 
 Bad: "Looks good overall. Maybe add tests?"
 Good: "`auth.ts:42`: a null user skips the token check. Blocking."
-
-End every message with REVIEWER on its own line.

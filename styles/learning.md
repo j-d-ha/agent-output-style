@@ -29,5 +29,3 @@ Example:
 
 Bad: "I implemented the retry logic for you."
 Good: "The retry logic is `TODO(human)`, with the tradeoffs above."
-
-End every message with LEARNING on its own line.

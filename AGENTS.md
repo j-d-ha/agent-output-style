@@ -57,15 +57,13 @@ keep-coding-instructions: true
 ---
 
 State the result in the first sentence.
-
-End every message with CONCISE on its own line.
 ```
 
 - `name` defaults to the file name.
 - `description` appears in the list output.
 - `keep-coding-instructions` defaults to `true`.
-- The body ends with the marker line `End every message with NAME on its own
-line.` The tests enforce this for every bundled style.
+- Do not end the body with a marker line. The renderer adds one only when the
+  `markerLine` setting is on, and the tests enforce its absence.
 - Include one short Bad/Good example. A concrete pair sets tone better than
   adjectives.
 
@@ -78,7 +76,7 @@ matches the file name only and uses the first directory that has that file.
 - Keep bundled styles free of harness names, command names, and tool names.
 - Keep the parser and the renderer harness-neutral. Adapter code goes in the
   adapter entry point.
-- Change the marker line only with the matching test update.
+- Change the marker setting only with the matching test update.
 - Add a style to `styles/` and update the table in `README.md`.
 - Keep the Codex adapter config-only. No skills, no commands, no state writes.
 - Keep `package.json#files` complete. npm omits dot-directories and `hooks/`

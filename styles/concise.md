@@ -20,5 +20,3 @@ Example:
 
 Bad: "I've gone ahead and refactored the handler, which should now work."
 Good: "Refactored the handler. Tests pass."
-
-End every message with CONCISE on its own line.

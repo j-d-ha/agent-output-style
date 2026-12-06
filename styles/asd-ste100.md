@@ -29,5 +29,3 @@ Example:
 
 Bad: "The unit should be replaced by the technician if the test fails."
 Good: "If the test fails, the technician replaces the unit."
-
-End every message with ASD-STE100 on its own line.
